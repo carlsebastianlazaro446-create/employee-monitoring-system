@@ -43,5 +43,3 @@ FROM (VALUES
   ('sofia@company.com', 'Misconduct', 'Medium', -6, 'Sales Floor', 'Repeated disregard of dress code after a warning.',  'Maria Santos', 'Open',          '')
 ) AS v(email, type, severity, d, location, description, reported_by, status, action)
 JOIN employees e ON e.email = v.email;
-
-src/
