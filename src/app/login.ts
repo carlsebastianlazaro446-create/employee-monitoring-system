@@ -1,24 +1,29 @@
 import { Component, computed, inject, isDevMode, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Account, AuthService, DEMO_ACCOUNTS } from './auth-service';
 import { SettingsService } from '../settings-service';
+import { Account, AuthService, DEMO_ACCOUNTS } from './auth-service';
+import { Icon } from './icon';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule],
+  imports: [FormsModule, Icon],
   template: `
     <div class="login-page">
       <form class="login-card" (ngSubmit)="submit()">
-        <div class="login-brand">👥</div>
+        <div class="login-brand">
+          <app-icon name="brand" [size]="24" />
+        </div>
         <h1>{{ company() }}</h1>
-        <p class="muted">Sign in to continue</p>
+        <p class="muted">Sign in to your workspace</p>
 
-        <label>Email
+        <label>
+          Email
           <input name="email" type="email" autocomplete="username" [(ngModel)]="email" required />
         </label>
 
-        <label>Password
+        <label>
+          Password
           <div class="password-field">
             <input
               name="password"
@@ -68,15 +73,13 @@ export class Login {
   private route = inject(ActivatedRoute);
   private settings = inject(SettingsService);
 
-  company = computed(() => this.settings.settings().companyName.trim() || 'Employee Monitoring');
-
-  devMode = isDevMode(); // the demo box is hidden in a production build
+  company = computed(() => this.settings.settings().companyName.trim() || 'PulseDesk');
+  devMode = isDevMode();
   demo = DEMO_ACCOUNTS;
 
   email = '';
   password = '';
   remember = false;
-
   show = signal(false);
   error = signal('');
 
@@ -94,7 +97,6 @@ export class Login {
       return;
     }
 
-    // Go back to the page they wanted, but only to pages inside this app
     const back = this.route.snapshot.queryParamMap.get('returnUrl');
     const safe = back && back.startsWith('/') && !back.startsWith('//') && !back.startsWith('/login');
     this.router.navigateByUrl(safe ? back : '/');

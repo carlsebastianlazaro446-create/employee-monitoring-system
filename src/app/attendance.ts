@@ -18,8 +18,8 @@ import { EmployeeService } from './employee-service';
             <tr>
               <td>{{ e.name }}</td>
               <td>{{ e.department }}</td>
-              <td>{{ rec?.timeIn ?? '—' }}</td>
-              <td>{{ rec?.timeOut ?? '—' }}</td>
+              <td class="num-col">{{ rec?.timeIn ?? '--' }}</td>
+              <td class="num-col">{{ rec?.timeOut ?? '--' }}</td>
               <td class="row-actions">
                 @if (!rec) {
                   <button class="btn small primary" (click)="svc.clockIn(e.id)">Clock In</button>

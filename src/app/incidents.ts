@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { EmployeeService } from './employee-service';
 import { IncidentSeverity, IncidentStatus, IncidentType } from './models';
+import { badgeClass } from './utils';
 
 type Filter = 'All' | IncidentStatus;
 
@@ -11,7 +12,7 @@ type Filter = 'All' | IncidentStatus;
   template: `
     <div class="page-header">
       <h1>Incident Reports</h1>
-      <button class="btn primary" (click)="showForm.set(!showForm())">+ New Incident</button>
+      <button class="btn primary" (click)="showForm.set(!showForm())">New Incident</button>
     </div>
 
     <div class="cards">
@@ -21,7 +22,7 @@ type Filter = 'All' | IncidentStatus;
     </div>
 
     @if (showForm()) {
-      <form class="panel form leave-form" (ngSubmit)="submit()">
+      <form class="panel form section-gap" (ngSubmit)="submit()">
         <h2>New Incident Report</h2>
         <div class="grid">
           <label>Employee involved
@@ -80,15 +81,15 @@ type Filter = 'All' | IncidentStatus;
         <tbody>
           @for (i of filtered(); track i.id) {
             <tr>
-              <td>{{ nameOf(i.employeeId) }}<br /><small class="muted">{{ i.date }} · {{ i.location }}</small></td>
+              <td>{{ svc.employeeName(i.employeeId) }}<br /><small class="muted">{{ i.date }} - {{ i.location }}</small></td>
               <td>
                 <strong>{{ i.type }}</strong><br />
                 {{ i.description }}<br />
                 <small class="muted">Reported by {{ i.reportedBy }}</small>
               </td>
-              <td><span class="badge" [class]="'badge ' + i.severity.toLowerCase()">{{ i.severity }}</span></td>
-              <td><span class="badge" [class]="'badge ' + i.status.toLowerCase()">{{ i.status }}</span></td>
-              <td>{{ i.actionTaken || '—' }}</td>
+              <td><span [class]="badgeClass(i.severity)">{{ i.severity }}</span></td>
+              <td><span [class]="badgeClass(i.status)">{{ i.status }}</span></td>
+              <td>{{ i.actionTaken || '--' }}</td>
               <td class="row-actions">
                 @if (i.status === 'Open') {
                   <button class="btn small" (click)="svc.setIncidentStatus(i.id, 'Investigating')">Investigate</button>
@@ -111,6 +112,7 @@ type Filter = 'All' | IncidentStatus;
 })
 export class Incidents {
   svc = inject(EmployeeService);
+  badgeClass = badgeClass;
 
   types: IncidentType[] = ['Safety', 'Misconduct', 'Equipment', 'Harassment', 'Other'];
   severities: IncidentSeverity[] = ['Low', 'Medium', 'High'];
@@ -119,7 +121,6 @@ export class Incidents {
   filter = signal<Filter>('All');
   showForm = signal(false);
   error = signal('');
-
   form = this.emptyForm();
 
   filtered = computed(() => {
@@ -143,15 +144,8 @@ export class Incidents {
     return this.svc.incidents().filter((i) => i.status === status).length;
   }
 
-  nameOf(id: number) {
-    return this.svc.employees().find((e) => e.id === id)?.name ?? 'Unknown';
-  }
-
   submit() {
-    if (!this.form.employeeId) {
-      this.error.set('Please select an employee.');
-      return;
-    }
+    if (!this.form.employeeId) return this.error.set('Please select an employee.');
     this.error.set('');
     this.svc.addIncident({ ...this.form });
     this.form = this.emptyForm();
@@ -161,8 +155,7 @@ export class Incidents {
 
   resolve(id: number) {
     const action = prompt('What action was taken?');
-    if (action === null) return; // cancelled
-    this.svc.setIncidentStatus(id, 'Resolved', action.trim());
+    if (action !== null) this.svc.setIncidentStatus(id, 'Resolved', action.trim());
   }
 
   remove(id: number) {

@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EmployeeService } from './employee-service';
+import { Icon } from './icon';
 import { Employee } from './models';
 
 interface DayCell {
@@ -11,7 +12,7 @@ interface DayCell {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink],
+  imports: [RouterLink, Icon],
   template: `
     <h1>Dashboard</h1>
 
@@ -23,12 +24,15 @@ interface DayCell {
     </div>
 
     <div class="dashboard-grid">
-      <!-- Calendar -->
       <section class="panel calendar">
         <div class="calendar-header">
-          <button class="btn small" (click)="prevMonth()" aria-label="Previous month">‹</button>
+          <button class="btn small icon-btn" (click)="shiftMonth(-1)" aria-label="Previous month">
+            <app-icon name="prev" [size]="15" />
+          </button>
           <strong>{{ monthLabel() }}</strong>
-          <button class="btn small" (click)="nextMonth()" aria-label="Next month">›</button>
+          <button class="btn small icon-btn" (click)="shiftMonth(1)" aria-label="Next month">
+            <app-icon name="next" [size]="15" />
+          </button>
         </div>
 
         <div class="calendar-grid weekdays">
@@ -58,10 +62,9 @@ interface DayCell {
         </div>
 
         <button class="btn small today-btn" (click)="goToday()">Go to today</button>
-        <p class="muted legend">The number on each day is how many employees clocked in.</p>
+        <p class="muted legend">Day badge shows how many employees clocked in.</p>
       </section>
 
-      <!-- Time in / out for selected day -->
       <section class="panel table-wrap">
         <div class="table-title">
           <strong>Time In / Time Out</strong>
@@ -75,8 +78,8 @@ interface DayCell {
             @for (r of rows(); track r.emp.id) {
               <tr>
                 <td>{{ r.emp.name }}</td>
-                <td>{{ r.rec?.timeIn ?? '—' }}</td>
-                <td>{{ r.rec?.timeOut ?? '—' }}</td>
+                <td class="num-col">{{ r.rec?.timeIn ?? '--' }}</td>
+                <td class="num-col">{{ r.rec?.timeOut ?? '--' }}</td>
               </tr>
             } @empty {
               <tr><td colspan="3" class="empty">No employees yet.</td></tr>
@@ -92,7 +95,7 @@ interface DayCell {
         <div class="bar-row">
           <span class="bar-label">{{ d.name }}</span>
           <div class="bar"><div class="bar-fill" [style.width.%]="d.percent"></div></div>
-          <span>{{ d.count }}</span>
+          <span class="num-col">{{ d.count }}</span>
         </div>
       }
     </div>
@@ -102,20 +105,14 @@ export class Dashboard {
   svc = inject(EmployeeService);
 
   weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-  /** First day of the month being displayed */
   month = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   selected = signal(this.svc.today());
 
-  // --- Summary cards ---
   total = computed(() => this.svc.employees().length);
   active = computed(() => this.svc.employees().filter((e) => e.status === 'Active').length);
   onLeave = computed(() => this.svc.employees().filter((e) => e.status === 'On Leave').length);
-  presentToday = computed(
-    () => this.svc.attendance().filter((r) => r.date === this.svc.today()).length
-  );
+  presentToday = computed(() => this.svc.attendance().filter((r) => r.date === this.svc.today()).length);
 
-  // --- Calendar ---
   monthLabel = computed(() =>
     this.month().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
   );
@@ -131,8 +128,7 @@ export class Dashboard {
       counts.set(r.date, (counts.get(r.date) ?? 0) + 1);
     }
 
-    const result: (DayCell | null)[] = [];
-    for (let i = 0; i < first.getDay(); i++) result.push(null); // leading blanks
+    const result: (DayCell | null)[] = Array(first.getDay()).fill(null);
     for (let d = 1; d <= daysInMonth; d++) {
       const date = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       result.push({ day: d, date, count: counts.get(date) ?? 0 });
@@ -140,14 +136,9 @@ export class Dashboard {
     return result;
   });
 
-  prevMonth() {
+  shiftMonth(delta: number) {
     const m = this.month();
-    this.month.set(new Date(m.getFullYear(), m.getMonth() - 1, 1));
-  }
-
-  nextMonth() {
-    const m = this.month();
-    this.month.set(new Date(m.getFullYear(), m.getMonth() + 1, 1));
+    this.month.set(new Date(m.getFullYear(), m.getMonth() + delta, 1));
   }
 
   goToday() {
@@ -156,7 +147,6 @@ export class Dashboard {
     this.selected.set(this.svc.today());
   }
 
-  // --- Time in / out table ---
   selectedLabel = computed(() =>
     new Date(this.selected() + 'T00:00:00').toLocaleDateString('en-US', {
       weekday: 'long',
@@ -173,7 +163,6 @@ export class Dashboard {
     }))
   );
 
-  // --- Department chart ---
   departments = computed(() => {
     const counts: Record<string, number> = {};
     for (const e of this.svc.employees()) {

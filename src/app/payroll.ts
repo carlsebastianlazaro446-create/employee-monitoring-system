@@ -1,21 +1,23 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { EmployeeService } from './employee-service';
-import { computePay, getPeriod } from './payroll-calc';
 import { SettingsService } from '../settings-service';
-
+import { EmployeeService } from './employee-service';
+import { Icon } from './icon';
+import { computePay, getPeriod } from './payroll-calc';
 
 @Component({
   selector: 'app-payroll',
-  imports: [FormsModule, CurrencyPipe],
+  imports: [FormsModule, CurrencyPipe, Icon],
   template: `
     <div [class.payslip-only]="payslipOnly()">
       <div class="register">
         <div class="page-header">
           <h1>Payroll</h1>
           <div class="header-actions no-print">
-            <button class="btn" (click)="print()">🖨 Print register</button>
+            <button class="btn with-icon" (click)="print()">
+              <app-icon name="print" [size]="15" /> Print register
+            </button>
             @if (paid()) {
               <span class="badge approved">Paid</span>
             } @else {
@@ -27,8 +29,8 @@ import { SettingsService } from '../settings-service';
         <div class="toolbar no-print">
           <label class="inline-label">Month <input type="month" [(ngModel)]="month" /></label>
           <div class="tabs">
-            <button class="tab" [class.active]="half() === 1" (click)="half.set(1)">1st – 15th</button>
-            <button class="tab" [class.active]="half() === 2" (click)="half.set(2)">16th – End of month</button>
+            <button class="tab" [class.active]="half() === 1" (click)="half.set(1)">1st - 15th</button>
+            <button class="tab" [class.active]="half() === 2" (click)="half.set(2)">16th - End of month</button>
           </div>
         </div>
 
@@ -49,7 +51,7 @@ import { SettingsService } from '../settings-service';
           <div class="card"><span>Net Pay</span><strong>{{ totals().net | currency: 'PHP' : 'symbol-narrow' : '1.0-0' }}</strong></div>
         </div>
 
-        <div class="panel table-wrap" style="margin-top: 16px">
+        <div class="panel table-wrap section-gap">
           <table>
             <thead>
               <tr>
@@ -69,9 +71,15 @@ import { SettingsService } from '../settings-service';
                 <tr>
                   <td>{{ r.emp.name }}<br /><small class="muted">{{ r.emp.position }}</small></td>
                   <td>
-                    <input class="salary" type="number" min="0" step="500"
-                      [value]="r.monthly" [disabled]="paid()"
-                      (change)="setSalary(r.emp.id, $event)" />
+                    <input
+                      class="salary num-col"
+                      type="number"
+                      min="0"
+                      step="500"
+                      [value]="r.monthly"
+                      [disabled]="paid()"
+                      (change)="setSalary(r.emp.id, $event)"
+                    />
                   </td>
                   <td class="num">{{ r.gross | currency: 'PHP' : 'symbol-narrow' }}</td>
                   <td class="num">{{ r.sss | currency: 'PHP' : 'symbol-narrow' }}</td>
@@ -103,7 +111,7 @@ import { SettingsService } from '../settings-service';
 
         <p class="muted">
           Each cut-off pays half of the monthly salary and deducts half of the monthly SSS, PhilHealth,
-          Pag-IBIG and withholding tax. Inactive employees are not included.
+          Pag-IBIG, and withholding tax. Inactive employees are excluded.
         </p>
       </div>
 
@@ -112,26 +120,26 @@ import { SettingsService } from '../settings-service';
           <div class="slip-head">
             <div>
               <h2>Payslip</h2>
-              <p class="muted">{{ period().label }} · Pay date {{ period().payDate }}</p>
+              <p class="muted">{{ period().label }} - Pay date {{ period().payDate }}</p>
             </div>
             <div class="header-actions no-print">
-              <button class="btn" (click)="printPayslip()">🖨 Print payslip</button>
+              <button class="btn with-icon" (click)="printPayslip()">
+                <app-icon name="print" [size]="15" /> Print payslip
+              </button>
               <button class="btn" (click)="slipId.set(0)">Close</button>
             </div>
           </div>
 
-          <p><strong>{{ s.emp.name }}</strong> · {{ s.emp.position }}, {{ s.emp.department }}</p>
+          <p><strong>{{ s.emp.name }}</strong> - {{ s.emp.position }}, {{ s.emp.department }}</p>
 
-          <div class="slip-row"><span>Basic pay (this cut-off)</span><span>{{ s.gross | currency: 'PHP' : 'symbol-narrow' }}</span></div>
-
+          <div class="slip-row"><span>Basic pay (this cut-off)</span><span class="num-col">{{ s.gross | currency: 'PHP' : 'symbol-narrow' }}</span></div>
           <div class="slip-row head"><span>Deductions</span></div>
-          <div class="slip-row"><span>SSS</span><span>{{ s.sss | currency: 'PHP' : 'symbol-narrow' }}</span></div>
-          <div class="slip-row"><span>PhilHealth</span><span>{{ s.philhealth | currency: 'PHP' : 'symbol-narrow' }}</span></div>
-          <div class="slip-row"><span>Pag-IBIG</span><span>{{ s.pagibig | currency: 'PHP' : 'symbol-narrow' }}</span></div>
-          <div class="slip-row"><span>Withholding tax</span><span>{{ s.tax | currency: 'PHP' : 'symbol-narrow' }}</span></div>
-          <div class="slip-row total"><span>Total deductions</span><span>{{ s.totalDeductions | currency: 'PHP' : 'symbol-narrow' }}</span></div>
-
-          <div class="slip-row net"><span>Net pay</span><span>{{ s.net | currency: 'PHP' : 'symbol-narrow' }}</span></div>
+          <div class="slip-row"><span>SSS</span><span class="num-col">{{ s.sss | currency: 'PHP' : 'symbol-narrow' }}</span></div>
+          <div class="slip-row"><span>PhilHealth</span><span class="num-col">{{ s.philhealth | currency: 'PHP' : 'symbol-narrow' }}</span></div>
+          <div class="slip-row"><span>Pag-IBIG</span><span class="num-col">{{ s.pagibig | currency: 'PHP' : 'symbol-narrow' }}</span></div>
+          <div class="slip-row"><span>Withholding tax</span><span class="num-col">{{ s.tax | currency: 'PHP' : 'symbol-narrow' }}</span></div>
+          <div class="slip-row total"><span>Total deductions</span><span class="num-col">{{ s.totalDeductions | currency: 'PHP' : 'symbol-narrow' }}</span></div>
+          <div class="slip-row net"><span>Net pay</span><span class="num-col">{{ s.net | currency: 'PHP' : 'symbol-narrow' }}</span></div>
         </section>
       }
     </div>
@@ -190,7 +198,6 @@ export class Payroll {
     window.print();
   }
 
-  /** Hides the payroll table while printing so only the payslip is on the page. */
   printPayslip() {
     this.payslipOnly.set(true);
     setTimeout(() => {

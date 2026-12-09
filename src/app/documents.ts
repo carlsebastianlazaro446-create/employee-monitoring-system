@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { EmployeeService } from './employee-service';
 import { DocCategory, EmployeeDocument } from './models';
 
-const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_BYTES = 10 * 1024 * 1024;
 
 @Component({
   selector: 'app-documents',
@@ -20,10 +20,10 @@ const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
     </div>
 
     @if (missingContract().length) {
-      <p class="muted">No contract on file: {{ missingNames() }}</p>
+      <p class="muted section-gap">No contract on file: {{ missingNames() }}</p>
     }
 
-    <form class="panel form leave-form" (ngSubmit)="upload(fileInput)">
+    <form class="panel form section-gap" (ngSubmit)="upload(fileInput)">
       <h2>Upload a document</h2>
       <div class="grid">
         <label>Employee
@@ -74,11 +74,11 @@ const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
         <tbody>
           @for (d of filtered(); track d.id) {
             <tr>
-              <td>{{ nameOf(d.employeeId) }}</td>
+              <td>{{ svc.employeeName(d.employeeId) }}</td>
               <td>{{ d.category }}</td>
               <td>{{ d.fileName }}</td>
-              <td>{{ size(d.size) }}</td>
-              <td>{{ d.uploadedOn }}</td>
+              <td class="num-col">{{ size(d.size) }}</td>
+              <td class="num-col">{{ d.uploadedOn }}</td>
               <td class="row-actions">
                 <button class="btn small" (click)="view(d)">View</button>
                 <button class="btn small" (click)="download(d)">Download</button>
@@ -97,44 +97,36 @@ export class Documents {
   svc = inject(EmployeeService);
 
   categories: DocCategory[] = ['Contract', 'Government ID', 'Resume', 'Certificate', 'Medical', 'Clearance', 'Other'];
-
   employeeId = 0;
   category: DocCategory = 'Contract';
   error = signal('');
-
   filterEmployee = signal(0);
   filterCategory = signal('');
 
   filtered = computed(() =>
-    this.svc
-      .documents()
-      .filter(
-        (d) =>
-          (!this.filterEmployee() || d.employeeId === this.filterEmployee()) &&
-          (!this.filterCategory() || d.category === this.filterCategory())
-      )
+    this.svc.documents().filter(
+      (d) =>
+        (!this.filterEmployee() || d.employeeId === this.filterEmployee()) &&
+        (!this.filterCategory() || d.category === this.filterCategory())
+    )
   );
 
   withDocs = computed(() => new Set(this.svc.documents().map((d) => d.employeeId)).size);
 
   missingContract = computed(() =>
-    this.svc
-      .employees()
-      .filter(
-        (e) =>
-          e.status !== 'Inactive' &&
-          !this.svc.documents().some((d) => d.employeeId === e.id && d.category === 'Contract')
-      )
+    this.svc.employees().filter(
+      (e) =>
+        e.status !== 'Inactive' &&
+        !this.svc.documents().some((d) => d.employeeId === e.id && d.category === 'Contract')
+    )
   );
 
   missingNames = computed(() => this.missingContract().map((e) => e.name).join(', '));
 
-  nameOf(id: number) {
-    return this.svc.employees().find((e) => e.id === id)?.name ?? 'Unknown';
-  }
-
   size(bytes: number) {
-    return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+    return bytes < 1024 * 1024
+      ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+      : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
   }
 
   upload(input: HTMLInputElement) {

@@ -2,23 +2,23 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, effect, inject, signal } from '@angular/core';
 
 export type Theme = 'light' | 'dark' | 'system';
-export type Accent = 'blue' | 'green' | 'purple' | 'orange';
+export type Accent = 'cobalt' | 'emerald' | 'violet' | 'coral';
 
 export interface AppSettings {
   theme: Theme;
   accent: Accent;
-  compact: boolean;          // smaller table rows
-  companyName: string;       // shown in the sidebar
-  sidebarCollapsed: boolean; // sidebar state when the app opens
-  lateAfter: string;         // 'HH:mm', clock-ins after this are "late"
-  payLagDays: number;        // days after cut-off that employees are paid
+  compact: boolean;
+  companyName: string;
+  sidebarCollapsed: boolean;
+  lateAfter: string;
+  payLagDays: number;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
-  accent: 'blue',
+  accent: 'cobalt',
   compact: false,
-  companyName: 'Employee Monitoring',
+  companyName: 'PulseDesk',
   sidebarCollapsed: false,
   lateAfter: '09:00',
   payLagDays: 5,
@@ -34,14 +34,12 @@ export class SettingsService {
   readonly settings = this._settings.asReadonly();
 
   constructor() {
-    // Runs now and again every time a setting changes
     effect(() => {
       const s = this._settings();
       this.apply(s);
       this.save(s);
     });
 
-    // If the theme is "System", re-apply when the device switches light/dark
     if (typeof matchMedia !== 'undefined') {
       matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () =>
         this._settings.update((s) => ({ ...s }))
@@ -57,7 +55,6 @@ export class SettingsService {
     this._settings.set({ ...DEFAULT_SETTINGS });
   }
 
-  /** Puts the settings on the <html> element so CSS can react to them. */
   private apply(s: AppSettings) {
     const prefersDark =
       typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches;
@@ -74,7 +71,7 @@ export class SettingsService {
       const raw = localStorage.getItem(STORAGE_KEY);
       return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
     } catch {
-      return { ...DEFAULT_SETTINGS }; // storage blocked, or running on the server
+      return { ...DEFAULT_SETTINGS };
     }
   }
 
@@ -82,7 +79,7 @@ export class SettingsService {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
     } catch {
-      /* ignore */
+      /* storage unavailable */
     }
   }
 }

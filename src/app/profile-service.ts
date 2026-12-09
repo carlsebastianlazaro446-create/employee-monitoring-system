@@ -1,5 +1,5 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
-import { squareAvatar } from './image-utils';
+import { bgImage, initialsOf, squareAvatar } from './utils';
 
 export interface UserProfile {
   name: string;
@@ -25,20 +25,8 @@ export class ProfileService {
 
   private _profile = signal<UserProfile>(this.defaults({ name: '', email: '', role: '' }));
   readonly profile = this._profile.asReadonly();
-
-  /** 'Admin User' -> 'AU' */
-  readonly initials = computed(() => {
-    const parts = this._profile().name.trim().split(/\s+/).filter(Boolean);
-    const first = parts[0]?.[0] ?? '';
-    const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
-    return (first + last).toUpperCase() || '?';
-  });
-
-  /** CSS value for the photo, or null when there is none */
-  readonly avatarCss = computed(() => {
-    const avatar = this._profile().avatar;
-    return avatar ? `url("${avatar}")` : null;
-  });
+  readonly initials = computed(() => initialsOf(this._profile().name));
+  readonly avatarCss = computed(() => bgImage(this._profile().avatar));
 
   constructor() {
     effect(() => {
@@ -47,7 +35,6 @@ export class ProfileService {
     });
   }
 
-  /** Called after login: loads this account's saved profile. */
   switchTo(account: AccountInfo) {
     this.storageKey = KEY_PREFIX + account.id;
     this._profile.set({
@@ -57,7 +44,6 @@ export class ProfileService {
     });
   }
 
-  /** Called on logout. */
   clear() {
     this.storageKey = null;
     this._profile.set(this.defaults({ name: '', email: '', role: '' }));
@@ -95,7 +81,7 @@ export class ProfileService {
     try {
       localStorage.setItem(key, JSON.stringify(profile));
     } catch {
-      // Storage may be unavailable in restricted browser contexts.
+      /* storage unavailable */
     }
   }
 }

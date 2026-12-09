@@ -1,8 +1,10 @@
 import { Component, inject } from '@angular/core';
+import { Icon, IconName } from './app/icon';
 import { Accent, AppSettings, SettingsService, Theme } from './settings-service';
 
 @Component({
   selector: 'app-settings',
+  imports: [Icon],
   template: `
     <h1>Settings</h1>
     <p class="muted">Changes are saved automatically in this browser.</p>
@@ -13,12 +15,13 @@ import { Accent, AppSettings, SettingsService, Theme } from './settings-service'
       <div class="setting">
         <div>
           <strong>Theme</strong>
-          <p class="muted">Light, dark, or follow your device's setting.</p>
+          <p class="muted">Light, dark, or follow your device setting.</p>
         </div>
         <div class="seg">
           @for (t of themes; track t.value) {
-            <button class="tab" [class.active]="s().theme === t.value" (click)="set('theme', t.value)">
-              {{ t.icon }} {{ t.label }}
+            <button class="tab with-icon" [class.active]="s().theme === t.value" (click)="set('theme', t.value)">
+              <app-icon [name]="t.icon" [size]="14" />
+              {{ t.label }}
             </button>
           }
         </div>
@@ -27,7 +30,7 @@ import { Accent, AppSettings, SettingsService, Theme } from './settings-service'
       <div class="setting">
         <div>
           <strong>Accent color</strong>
-          <p class="muted">Used for buttons, active menu items and highlights.</p>
+          <p class="muted">Used for buttons, active navigation, and highlights.</p>
         </div>
         <div class="swatches">
           @for (a of accents; track a.value) {
@@ -60,8 +63,8 @@ import { Accent, AppSettings, SettingsService, Theme } from './settings-service'
 
       <div class="setting">
         <div>
-          <strong>Company name</strong>
-          <p class="muted">Shown at the top of the sidebar.</p>
+          <strong>Workspace name</strong>
+          <p class="muted">Shown in the sidebar and login screen.</p>
         </div>
         <input type="text" [value]="s().companyName" (input)="setCompany($event)" />
       </div>
@@ -72,7 +75,11 @@ import { Accent, AppSettings, SettingsService, Theme } from './settings-service'
           <p class="muted">Takes effect the next time the app opens.</p>
         </div>
         <label class="switch">
-          <input type="checkbox" [checked]="s().sidebarCollapsed" (change)="set('sidebarCollapsed', $any($event.target).checked)" />
+          <input
+            type="checkbox"
+            [checked]="s().sidebarCollapsed"
+            (change)="set('sidebarCollapsed', $any($event.target).checked)"
+          />
           <span class="slider"></span>
         </label>
       </div>
@@ -92,7 +99,7 @@ import { Accent, AppSettings, SettingsService, Theme } from './settings-service'
       <div class="setting">
         <div>
           <strong>Pay date lag (days)</strong>
-          <p class="muted">Days after each cut-off (15th and 30th) that employees are paid. Use 0 to pay on the cut-off date.</p>
+          <p class="muted">Days after each cut-off (15th and 30th) that employees are paid.</p>
         </div>
         <input type="number" min="0" max="15" [value]="s().payLagDays" (change)="setLag($event)" />
       </div>
@@ -103,7 +110,7 @@ import { Accent, AppSettings, SettingsService, Theme } from './settings-service'
       <div class="setting">
         <div>
           <strong>Restore default settings</strong>
-          <p class="muted">Does not delete employees, attendance or any other data.</p>
+          <p class="muted">Does not delete employees, attendance, or any other data.</p>
         </div>
         <button class="btn danger" (click)="reset()">Reset settings</button>
       </div>
@@ -114,17 +121,17 @@ export class Settings {
   private svc = inject(SettingsService);
   s = this.svc.settings;
 
-  themes: { value: Theme; label: string; icon: string }[] = [
-    { value: 'light', label: 'Light', icon: '☀️' },
-    { value: 'dark', label: 'Dark', icon: '🌙' },
-    { value: 'system', label: 'System', icon: '💻' },
+  themes: { value: Theme; label: string; icon: IconName }[] = [
+    { value: 'light', label: 'Light', icon: 'sun' },
+    { value: 'dark', label: 'Dark', icon: 'moon' },
+    { value: 'system', label: 'System', icon: 'monitor' },
   ];
 
   accents: { value: Accent; label: string; color: string }[] = [
-    { value: 'blue', label: 'Blue', color: '#3b82f6' },
-    { value: 'green', label: 'Green', color: '#16a34a' },
-    { value: 'purple', label: 'Purple', color: '#7c3aed' },
-    { value: 'orange', label: 'Orange', color: '#ea580c' },
+    { value: 'cobalt', label: 'Cobalt', color: '#2563eb' },
+    { value: 'emerald', label: 'Emerald', color: '#059669' },
+    { value: 'violet', label: 'Violet', color: '#7c3aed' },
+    { value: 'coral', label: 'Coral', color: '#e11d48' },
   ];
 
   set<K extends keyof AppSettings>(key: K, value: AppSettings[K]) {

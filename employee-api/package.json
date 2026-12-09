@@ -1,0 +1,19 @@
+{
+  "name": "employee-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env src/server.js",
+    "dev": "node --env-file=.env --watch src/server.js",
+    "db:setup": "node --env-file=.env src/setup-db.js",
+    "db:demo": "node --env-file=.env src/demo.js",
+    "user:add": "node --env-file=.env src/create-user.js"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "pg": "^8.23.1"
+  }
+}

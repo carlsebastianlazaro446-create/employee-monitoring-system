@@ -1,17 +1,22 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { EmployeeService } from './employee-service';
 import { SettingsService } from '../settings-service';
+import { EmployeeService } from './employee-service';
+import { Icon } from './icon';
 
 @Component({
   selector: 'app-reports',
-  imports: [FormsModule],
+  imports: [FormsModule, Icon],
   template: `
     <div class="page-header">
       <h1>Employee Reports</h1>
       <div class="header-actions no-print">
-        <button class="btn" (click)="print()">🖨 Print</button>
-        <button class="btn primary" (click)="exportCsv()">⬇ Export CSV</button>
+        <button class="btn with-icon" (click)="print()">
+          <app-icon name="print" [size]="15" /> Print
+        </button>
+        <button class="btn primary with-icon" (click)="exportCsv()">
+          <app-icon name="download" [size]="15" /> Export CSV
+        </button>
       </div>
     </div>
 
@@ -22,8 +27,8 @@ import { SettingsService } from '../settings-service';
     </div>
 
     <p class="muted">
-      Report for <strong>{{ monthLabel() }}</strong>. Absences count past weekdays only,
-      and approved leave days are not counted as absent.
+      Report for <strong>{{ monthLabel() }}</strong>. Absences count past weekdays only;
+      approved leave days are excluded.
     </p>
 
     <div class="cards">
@@ -33,7 +38,7 @@ import { SettingsService } from '../settings-service';
       <div class="card"><span>Incidents</span><strong>{{ totals().incidents }}</strong></div>
     </div>
 
-    <div class="panel table-wrap report-table">
+    <div class="panel table-wrap section-gap">
       <table>
         <thead>
           <tr>
@@ -45,12 +50,12 @@ import { SettingsService } from '../settings-service';
           @for (r of rows(); track r.id) {
             <tr>
               <td>{{ r.name }}<br /><small class="muted">{{ r.department }}</small></td>
-              <td>{{ r.present }}</td>
-              <td [class.flag]="r.late > 0">{{ r.late }}</td>
-              <td [class.flag]="r.absent > 0">{{ r.absent }}</td>
-              <td>{{ r.leave }}</td>
-              <td>{{ r.hours }}</td>
-              <td [class.flag]="r.incidents > 0">{{ r.incidents }}</td>
+              <td class="num-col">{{ r.present }}</td>
+              <td class="num-col" [class.flag]="r.late > 0">{{ r.late }}</td>
+              <td class="num-col" [class.flag]="r.absent > 0">{{ r.absent }}</td>
+              <td class="num-col">{{ r.leave }}</td>
+              <td class="num-col">{{ r.hours }}</td>
+              <td class="num-col" [class.flag]="r.incidents > 0">{{ r.incidents }}</td>
             </tr>
           } @empty {
             <tr><td colspan="7" class="empty">No employees.</td></tr>
@@ -69,7 +74,6 @@ export class Reports {
     return h * 60 + m;
   });
 
-  /** 'YYYY-MM' */
   month = signal(this.svc.today().slice(0, 7));
 
   monthLabel = computed(() => {
@@ -77,7 +81,6 @@ export class Reports {
     return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   });
 
-  /** '08:45 AM' -> minutes since midnight */
   private toMinutes(t: string | null): number | null {
     if (!t) return null;
     const [time, ap] = t.split(' ');
@@ -92,22 +95,18 @@ export class Reports {
     if (!month) return [];
     const [y, m] = month.split('-').map(Number);
     const today = this.svc.today();
-
-    // Past weekdays in this month
-    const days: string[] = [];
     const last = new Date(y, m, 0).getDate();
+
+    const pastWeekdays: string[] = [];
     for (let d = 1; d <= last; d++) {
       const dt = new Date(y, m - 1, d);
       if (dt.getDay() === 0 || dt.getDay() === 6) continue;
       const iso = dt.toLocaleDateString('en-CA');
-      if (iso < today) days.push(iso);
+      if (iso < today) pastWeekdays.push(iso);
     }
 
     return this.svc.employees().map((emp) => {
-      const recs = this.svc
-        .attendance()
-        .filter((r) => r.employeeId === emp.id && r.date.startsWith(month));
-
+      const recs = this.svc.attendance().filter((r) => r.employeeId === emp.id && r.date.startsWith(month));
       let late = 0;
       let minutes = 0;
       for (const r of recs) {
@@ -117,9 +116,7 @@ export class Reports {
         if (i !== null && o !== null && o > i) minutes += o - i;
       }
 
-      const approved = this.svc
-        .leaves()
-        .filter((l) => l.employeeId === emp.id && l.status === 'Approved');
+      const approved = this.svc.leaves().filter((l) => l.employeeId === emp.id && l.status === 'Approved');
       const onLeave = (d: string) => approved.some((l) => d >= l.startDate && d <= l.endDate);
       const presentDates = new Set(recs.map((r) => r.date));
 
@@ -129,15 +126,10 @@ export class Reports {
         department: emp.department,
         present: recs.length,
         late,
-        absent:
-          emp.status === 'Active'
-            ? days.filter((d) => !presentDates.has(d) && !onLeave(d)).length
-            : 0,
-        leave: days.filter(onLeave).length,
+        absent: emp.status === 'Active' ? pastWeekdays.filter((d) => !presentDates.has(d) && !onLeave(d)).length : 0,
+        leave: pastWeekdays.filter(onLeave).length,
         hours: (minutes / 60).toFixed(1),
-        incidents: this.svc
-          .incidents()
-          .filter((i) => i.employeeId === emp.id && i.date.startsWith(month)).length,
+        incidents: this.svc.incidents().filter((i) => i.employeeId === emp.id && i.date.startsWith(month)).length,
       };
     });
   });
@@ -160,8 +152,7 @@ export class Reports {
         .map((v) => `"${String(v).replace(/"/g, '""')}"`)
         .join(',')
     );
-    const csv = [header.join(','), ...lines].join('\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    const url = URL.createObjectURL(new Blob([[header.join(','), ...lines].join('\n')], { type: 'text/csv' }));
     const a = document.createElement('a');
     a.href = url;
     a.download = `employee-report-${this.month()}.csv`;

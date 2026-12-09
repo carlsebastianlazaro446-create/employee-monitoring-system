@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { EmployeeService } from './employee-service';
 import { Employee, Status } from './models';
+import { badgeClass } from './utils';
 
 @Component({
   selector: 'app-employees',
@@ -10,7 +11,7 @@ import { Employee, Status } from './models';
   template: `
     <div class="page-header">
       <h1>Employees</h1>
-      <button class="btn primary" (click)="openAdd()">+ Add Employee</button>
+      <button class="btn primary" (click)="openAdd()">Add Employee</button>
     </div>
 
     <div class="toolbar">
@@ -58,7 +59,7 @@ import { Employee, Status } from './models';
               <td>{{ e.email }}</td>
               <td>{{ e.department }}</td>
               <td>{{ e.position }}</td>
-              <td><span class="badge" [class]="statusClass(e.status)">{{ e.status }}</span></td>
+              <td><span [class]="badgeClass(e.status)">{{ e.status }}</span></td>
               <td class="row-actions">
                 <a class="btn small" [routerLink]="['/employees', e.id]">Profile</a>
                 <button class="btn small" (click)="openEdit(e)">Edit</button>
@@ -77,11 +78,11 @@ export class Employees {
   private svc = inject(EmployeeService);
 
   statuses: Status[] = ['Active', 'On Leave', 'Inactive'];
+  badgeClass = badgeClass;
 
   search = signal('');
   departmentFilter = signal('');
   showForm = signal(false);
-
   form: Partial<Employee> = this.emptyForm();
 
   departments = computed(() => [...new Set(this.svc.employees().map((e) => e.department))]);
@@ -102,10 +103,6 @@ export class Employees {
     return { name: '', email: '', department: '', position: '', status: 'Active' };
   }
 
-  statusClass(s: Status) {
-    return 'badge ' + s.toLowerCase().replace(' ', '-');
-  }
-
   openAdd() {
     this.form = this.emptyForm();
     this.showForm.set(true);
@@ -117,11 +114,8 @@ export class Employees {
   }
 
   save() {
-    if (this.form.id) {
-      this.svc.update(this.form as Employee);
-    } else {
-      this.svc.add(this.form as Omit<Employee, 'id'>);
-    }
+    if (this.form.id) this.svc.update(this.form as Employee);
+    else this.svc.add(this.form as Omit<Employee, 'id'>);
     this.showForm.set(false);
   }
 

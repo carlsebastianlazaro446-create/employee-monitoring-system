@@ -2,12 +2,14 @@
   "name": "employee-monitoring",
   "version": "0.0.0",
   "scripts": {
-    "ng": "ng",
     "start": "ng serve",
+    "dev": "ng serve",
     "build": "ng build",
-    "watch": "ng build --watch --configuration development",
-    "test": "ng test",
-    "serve:ssr:Employee-monitoring": "node dist/Employee-monitoring/server/server.mjs"
+    "api:start": "npm --prefix employee-api run start",
+    "api:dev": "npm --prefix employee-api run dev",
+    "api:db:setup": "npm --prefix employee-api run db:setup",
+    "api:db:demo": "npm --prefix employee-api run db:demo",
+    "api:user:add": "npm --prefix employee-api run user:add --"
   },
   "private": true,
   "packageManager": "npm@11.11.0",
@@ -35,4 +37,5 @@
     "typescript": "~5.9.2",
     "vitest": "^4.0.8"
   }
+  
 }

@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { EmployeeService } from './employee-service';
 import { LeaveRequest, LeaveStatus, LeaveType } from './models';
+import { badgeClass } from './utils';
 
 type Filter = 'All' | LeaveStatus;
 
@@ -11,7 +12,7 @@ type Filter = 'All' | LeaveStatus;
   template: `
     <div class="page-header">
       <h1>Leave Requests</h1>
-      <button class="btn primary" (click)="showForm.set(!showForm())">+ New Request</button>
+      <button class="btn primary" (click)="showForm.set(!showForm())">New Request</button>
     </div>
 
     <div class="cards">
@@ -21,7 +22,7 @@ type Filter = 'All' | LeaveStatus;
     </div>
 
     @if (showForm()) {
-      <form class="panel form leave-form" (ngSubmit)="submit()">
+      <form class="panel form section-gap" (ngSubmit)="submit()">
         <h2>New Leave Request</h2>
         <div class="grid">
           <label>Employee
@@ -49,9 +50,7 @@ type Filter = 'All' | LeaveStatus;
             <input name="reason" [(ngModel)]="form.reason" required />
           </label>
         </div>
-        @if (error()) {
-          <p class="error">{{ error() }}</p>
-        }
+        @if (error()) { <p class="error">{{ error() }}</p> }
         <div class="actions">
           <button type="submit" class="btn primary">Submit</button>
           <button type="button" class="btn" (click)="showForm.set(false)">Cancel</button>
@@ -61,9 +60,7 @@ type Filter = 'All' | LeaveStatus;
 
     <div class="tabs">
       @for (f of filters; track f) {
-        <button class="tab" [class.active]="filter() === f" (click)="filter.set(f)">
-          {{ f }}
-        </button>
+        <button class="tab" [class.active]="filter() === f" (click)="filter.set(f)">{{ f }}</button>
       }
     </div>
 
@@ -78,12 +75,12 @@ type Filter = 'All' | LeaveStatus;
         <tbody>
           @for (l of filtered(); track l.id) {
             <tr>
-              <td>{{ nameOf(l.employeeId) }}<br /><small class="muted">Requested {{ l.requestedOn }}</small></td>
+              <td>{{ svc.employeeName(l.employeeId) }}<br /><small class="muted">Requested {{ l.requestedOn }}</small></td>
               <td>{{ l.type }}</td>
-              <td>{{ l.startDate }}<br /><small class="muted">to {{ l.endDate }}</small></td>
-              <td>{{ days(l) }}</td>
+              <td class="num-col">{{ l.startDate }}<br /><small class="muted">to {{ l.endDate }}</small></td>
+              <td class="num-col">{{ days(l) }}</td>
               <td>{{ l.reason }}</td>
-              <td><span class="badge" [class]="'badge ' + l.status.toLowerCase()">{{ l.status }}</span></td>
+              <td><span [class]="badgeClass(l.status)">{{ l.status }}</span></td>
               <td class="row-actions">
                 @if (l.status === 'Pending') {
                   <button class="btn small success" (click)="svc.setLeaveStatus(l.id, 'Approved')">Approve</button>
@@ -103,6 +100,7 @@ type Filter = 'All' | LeaveStatus;
 })
 export class Leaves {
   svc = inject(EmployeeService);
+  badgeClass = badgeClass;
 
   types: LeaveType[] = ['Vacation', 'Sick', 'Emergency', 'Other'];
   filters: Filter[] = ['All', 'Pending', 'Approved', 'Rejected'];
@@ -110,7 +108,6 @@ export class Leaves {
   filter = signal<Filter>('Pending');
   showForm = signal(false);
   error = signal('');
-
   form = this.emptyForm();
 
   filtered = computed(() => {
@@ -120,37 +117,20 @@ export class Leaves {
 
   private emptyForm() {
     const today = this.svc.today();
-    return {
-      employeeId: 0,
-      type: 'Vacation' as LeaveType,
-      startDate: today,
-      endDate: today,
-      reason: '',
-    };
+    return { employeeId: 0, type: 'Vacation' as LeaveType, startDate: today, endDate: today, reason: '' };
   }
 
   count(status: LeaveStatus) {
     return this.svc.leaves().filter((l) => l.status === status).length;
   }
 
-  nameOf(id: number) {
-    return this.svc.employees().find((e) => e.id === id)?.name ?? 'Unknown';
-  }
-
   days(l: LeaveRequest) {
-    const ms = new Date(l.endDate).getTime() - new Date(l.startDate).getTime();
-    return Math.round(ms / 86_400_000) + 1;
+    return Math.round((new Date(l.endDate).getTime() - new Date(l.startDate).getTime()) / 86_400_000) + 1;
   }
 
   submit() {
-    if (!this.form.employeeId) {
-      this.error.set('Please select an employee.');
-      return;
-    }
-    if (this.form.endDate < this.form.startDate) {
-      this.error.set('End date cannot be before the start date.');
-      return;
-    }
+    if (!this.form.employeeId) return this.error.set('Please select an employee.');
+    if (this.form.endDate < this.form.startDate) return this.error.set('End date cannot be before the start date.');
     this.error.set('');
     this.svc.addLeave({ ...this.form });
     this.form = this.emptyForm();
